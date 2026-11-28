@@ -977,11 +977,16 @@ on:
   pull_request:
     branches: [main, develop]
 
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
 $(get_ci_setup_steps)
 
@@ -1290,13 +1295,13 @@ get_prerequisites() {
 get_ci_setup_steps() {
     if [ "$PRIMARY_LANGUAGE" = "python" ]; then
         cat << 'EOF'
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: '3.11'
 EOF
     else
         cat << 'EOF'
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '20'
 EOF
@@ -1304,7 +1309,7 @@ EOF
         if [ "$PACKAGE_MANAGER" = "pnpm" ]; then
             cat << 'EOF'
 
-      - uses: pnpm/action-setup@v2
+      - uses: pnpm/action-setup@eae0cfeb286e66ffb5155f1a79b90583a127a68b # v2.4.1
         with:
           version: 8
 EOF

@@ -1,5 +1,11 @@
 # GitHub Actions CI Template for AI-Assisted Projects
-# Customize the placeholders ({{...}}) for your project
+# Customize the placeholders ({{...}}) for your project.
+# Placeholders are quoted so the file is valid YAML (an unquoted `{{X}}` is a YAML
+# mapping, and GitHub refuses to load the workflow). The `if:` on each job keeps the
+# unfilled template from running in this template repository; it is true in yours.
+# Hardened defaults: read-only token, actions pinned by commit SHA (keep the
+# `# vX.Y.Z` comment so Dependabot/Renovate can bump them), no persisted checkout
+# credentials, and a security audit that fails the build.
 
 name: CI
 
@@ -9,54 +15,63 @@ on:
   pull_request:
     branches: [main, develop]
 
+permissions:
+  contents: read
+
 jobs:
   # Lint and type check
   lint:
+    if: github.repository != 'martinholovsky/ai-templates'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
       # {{LANGUAGE_SETUP}} - Choose appropriate setup action
       # For Node.js:
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '{{NODE_VERSION}}'
           cache: '{{PACKAGE_MANAGER}}'
 
       # For Python:
-      # - uses: actions/setup-python@v5
+      # - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
       #   with:
       #     python-version: '{{PYTHON_VERSION}}'
 
       - name: Install dependencies
-        run: {{INSTALL_COMMAND}}
+        run: '{{INSTALL_COMMAND}}'
 
       - name: Run linter
-        run: {{LINT_COMMAND}}
+        run: '{{LINT_COMMAND}}'
 
       - name: Type check
-        run: {{TYPECHECK_COMMAND}}
+        run: '{{TYPECHECK_COMMAND}}'
 
   # Run tests
   test:
+    if: github.repository != 'martinholovsky/ai-templates'
     runs-on: ubuntu-latest
     needs: lint
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '{{NODE_VERSION}}'
           cache: '{{PACKAGE_MANAGER}}'
 
       - name: Install dependencies
-        run: {{INSTALL_COMMAND}}
+        run: '{{INSTALL_COMMAND}}'
 
       - name: Run tests
-        run: {{TEST_COMMAND}}
+        run: '{{TEST_COMMAND}}'
 
       - name: Upload coverage
-        uses: codecov/codecov-action@v4
+        uses: codecov/codecov-action@b9fd7d16f6d7d1b5d2bec1a2887e65ceed900238 # v4.6.0
         if: always()
         with:
           file: ./coverage/lcov.info
@@ -64,49 +79,54 @@ jobs:
 
   # Build check
   build:
+    if: github.repository != 'martinholovsky/ai-templates'
     runs-on: ubuntu-latest
     needs: test
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '{{NODE_VERSION}}'
           cache: '{{PACKAGE_MANAGER}}'
 
       - name: Install dependencies
-        run: {{INSTALL_COMMAND}}
+        run: '{{INSTALL_COMMAND}}'
 
       - name: Build
-        run: {{BUILD_COMMAND}}
+        run: '{{BUILD_COMMAND}}'
 
       - name: Upload build artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: build
-          path: {{BUILD_OUTPUT_PATH}}
+          path: '{{BUILD_OUTPUT_PATH}}'
 
   # Security audit
   security:
+    if: github.repository != 'martinholovsky/ai-templates'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '{{NODE_VERSION}}'
 
       - name: Security audit
-        run: {{AUDIT_COMMAND}}
-        continue-on-error: true
+        run: '{{AUDIT_COMMAND}}'
 
   # Optional: E2E tests
   # e2e:
   #   runs-on: ubuntu-latest
   #   needs: build
   #   steps:
-  #     - uses: actions/checkout@v4
-  #     - uses: actions/setup-node@v4
+  #     - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+  #     - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
   #       with:
   #         node-version: '{{NODE_VERSION}}'
   #     - name: Install Playwright

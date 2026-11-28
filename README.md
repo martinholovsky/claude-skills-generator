@@ -65,11 +65,13 @@ The `.claude/` directory contains:
 
 The `.github/` directory includes:
 
-- **`workflows/ci.yml`** - CI/CD pipeline (lint, test, build, security audit)
+- **`workflows/ci.yml`** - CI/CD pipeline template (lint, test, build, security audit): read-only token, actions pinned by commit SHA, no persisted checkout credentials; fill in the quoted `{{...}}` placeholders. Its jobs are skipped in this template repository itself.
 - **`PULL_REQUEST_TEMPLATE.md`** - PR template with AI disclosure section
 - **Issue Templates:**
   - `bug_report.md`
   - `feature_request.md`
+
+**Maintaining this repository:** a tracked pre-commit hook runs `scripts/zizmor-gate.sh` (zizmor 1.33.1 pinned, fail-closed) over `.github/` — offline audits on every commit, plus the online audits (impostor commits, known-vulnerable actions) via `gh auth token` when CI config is staged. Enable once per clone with `git config core.hooksPath .githooks`; install zizmor with `pipx install 'zizmor==1.33.1'`.
 
 ### 5. **Domain-Specific Skills (67+ Skills)**
 

@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Tracked pre-commit hook. Enable once per clone:  git config core.hooksPath .githooks
+# Blocking: a non-zero exit from any gate aborts the commit.
+set -euo pipefail
+root="$(git rev-parse --show-toplevel)"
+# zizmor over the CI config (offline every commit, online when .github/ is staged).
+"$root/scripts/zizmor-gate.sh"
