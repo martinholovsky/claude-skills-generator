@@ -1,8 +1,8 @@
 # GitHub Actions CI Template for AI-Assisted Projects
 # Customize the placeholders ({{...}}) for your project.
 # Placeholders are quoted so the file is valid YAML (an unquoted `{{X}}` is a YAML
-# mapping, and GitHub refuses to load the workflow). The `if:` on each job keeps the
-# unfilled template from running in this template repository; it is true in yours.
+# mapping, and GitHub refuses to load the workflow). The `if:` on each job (the template
+# repository id) keeps the unfilled template from running there; it is true in yours.
 # Hardened defaults: read-only token, actions pinned by commit SHA (keep the
 # `# vX.Y.Z` comment so Dependabot/Renovate can bump them), no persisted checkout
 # credentials, and a security audit that fails the build.
@@ -21,7 +21,7 @@ permissions:
 jobs:
   # Lint and type check
   lint:
-    if: github.repository != 'martinholovsky/ai-templates'
+    if: github.repository_id != '1103776927'  # skip in the template repo itself (id survives renames)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -51,7 +51,7 @@ jobs:
 
   # Run tests
   test:
-    if: github.repository != 'martinholovsky/ai-templates'
+    if: github.repository_id != '1103776927'  # skip in the template repo itself (id survives renames)
     runs-on: ubuntu-latest
     needs: lint
     steps:
@@ -79,7 +79,7 @@ jobs:
 
   # Build check
   build:
-    if: github.repository != 'martinholovsky/ai-templates'
+    if: github.repository_id != '1103776927'  # skip in the template repo itself (id survives renames)
     runs-on: ubuntu-latest
     needs: test
     steps:
@@ -106,7 +106,7 @@ jobs:
 
   # Security audit
   security:
-    if: github.repository != 'martinholovsky/ai-templates'
+    if: github.repository_id != '1103776927'  # skip in the template repo itself (id survives renames)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
