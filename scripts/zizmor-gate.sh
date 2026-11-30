@@ -14,8 +14,13 @@
 #
 # Fails closed: zizmor missing or not the pinned version → fail; `gh` not logged in while
 # CI config is staged → fail. Escape hatches are explicit and printed:
-#   ZIZMOR_OFFLINE=1 git commit ...   skip only the online audits (says so)
-#   git commit --no-verify            skip every hook
+#   ZIZMOR_GATE_OFFLINE=1 git commit ...   skip only the online audits (says so)
+#   git commit --no-verify                 skip every hook
+# ZIZMOR_OFFLINE (zizmor's own variable) set to anything but empty/0/false is honoured as the
+# same request. zizmor reads ZIZMOR_OFFLINE and ZIZMOR_NO_ONLINE_AUDITS itself, so the online
+# branch clears both and then checks zizmor's -v log that all five online audits were scheduled:
+# before this, an exported ZIZMOR_OFFLINE=true made the gate print "online" while zizmor skipped
+# them (sota-shell-scripting rules/03 §3b; measured on zizmor 1.33.1).
 #
 # Limitation: audits the WORKING TREE, not the staged blob. A partially staged workflow is
 # audited as it sits on disk.
@@ -45,21 +50,43 @@ if [[ "$have" != "$ZIZMOR_VERSION" ]]; then
     exit 1
 fi
 
+readonly ONLINE_AUDITS=(impostor-commit known-vulnerable-actions ref-confusion ref-version-mismatch stale-action-refs)
+
+want_offline=0
+case "${ZIZMOR_GATE_OFFLINE:-}" in "" | 0 | false) ;; *) want_offline=1 ;; esac
+case "${ZIZMOR_OFFLINE:-}" in "" | 0 | false) ;; *) want_offline=1 ;; esac
+
 staged_ci="$(git diff --cached --name-only --diff-filter=ACMR \
     | grep -E '^\.github/|(^|/)action\.ya?ml$|^\.pre-commit-config\.yaml$' || true)"
 
-if [[ -n "$staged_ci" && "${ZIZMOR_OFFLINE:-0}" != "1" ]]; then
+if [[ -n "$staged_ci" && "$want_offline" == 0 ]]; then
     if ! token="$(gh auth token 2>/dev/null)" || [[ -z "$token" ]]; then
         echo "zizmor-gate: FAIL — CI config is staged and the online audits need a GitHub token," >&2
         echo "  but \`gh auth token\` returned none. Run \`gh auth login\`, or re-run with" >&2
-        echo "  ZIZMOR_OFFLINE=1 to skip ONLY the online audits (impostor commits, vulnerable actions)." >&2
+        echo "  ZIZMOR_GATE_OFFLINE=1 to skip ONLY the online audits (impostor commits, vulnerable actions)." >&2
         exit 1
     fi
     echo "zizmor-gate: CI config staged ($(printf '%s\n' "$staged_ci" | wc -l | tr -d ' ') file(s)) — offline + online audits"
-    GH_TOKEN="$token" zizmor --no-progress --format plain .
+    log="$(mktemp)"
+    trap 'rm -f -- "$log"' EXIT
+    rc=0
+    env -u ZIZMOR_OFFLINE -u ZIZMOR_NO_ONLINE_AUDITS GH_TOKEN="$token" \
+        zizmor -v --no-progress --format plain . 2>"$log" || rc=$?
+    grep -v -E '^[[:space:]]*(DEBUG|TRACE)' "$log" >&2 || true
+    missing=()
+    for a in "${ONLINE_AUDITS[@]}"; do
+        grep -q -E "scheduling ${a}( |$)" "$log" || missing+=("$a")
+    done
+    if ((${#missing[@]})); then
+        echo "zizmor-gate: FAIL — online audits were not scheduled: ${missing[*]}" >&2
+        echo "  (zizmor ran with rc=$rc; its debug log did not show them, so the online half did not run)" >&2
+        exit 1
+    fi
+    echo "zizmor-gate: online audits scheduled: ${#ONLINE_AUDITS[@]}/${#ONLINE_AUDITS[@]}"
+    exit "$rc"
 else
     if [[ -n "$staged_ci" ]]; then
-        echo "zizmor-gate: ZIZMOR_OFFLINE=1 — online audits SKIPPED for staged CI config"
+        echo "zizmor-gate: offline requested (ZIZMOR_GATE_OFFLINE or ZIZMOR_OFFLINE) — online audits SKIPPED for staged CI config"
     fi
     zizmor --offline --no-progress --format plain .
 fi
